@@ -224,6 +224,25 @@ DATABASE_URL="<대상 DIRECT_URL>" npx tsx scripts/restore.ts <백업파일> --y
 
 ---
 
+## 보안: RLS
+
+- Supabase는 `public` 스키마 테이블을 Data API(PostgREST)로 노출하므로, RLS가 꺼져 있으면 anon 키만으로 `User`·`RefreshToken`·복약 기록을 읽고 쓸 수 있다.
+- 서버는 Data API를 쓰지 않고 `DATABASE_URL`로 테이블 소유자(`postgres`)로 접속한다. 소유자는 RLS가 켜져 있어도 정책 없이 통과한다.
+- 그래서 마이그레이션 `20261218000000_enable_rls`는 **모든 테이블에 RLS를 켜고, 정책은 만들지 않고, `anon`/`authenticated` 권한을 회수**한다. 새 테이블에도 `ALTER TABLE "X" ENABLE ROW LEVEL SECURITY;`를 넣어야 하며, 빠지면 `__tests__/rlsMigrations.test.ts`가 실패한다.
+
+점검(읽기 전용):
+
+```bash
+cd server
+DATABASE_URL="<스테이징 또는 운영 접속 문자열>" npx tsx scripts/checkRls.ts
+```
+
+모든 테이블이 `rls_on = true`, `rls_forced = false`, `anon_select`/`auth_select = false`여야 하며, 아니면 종료 코드 1로 끝난다.
+
+**`FORCE ROW LEVEL SECURITY`는 걸지 않는다.** FORCE는 테이블 소유자에게도 정책을 적용하므로, 정책이 없는 지금 구조에서는 서버(Prisma)까지 모든 행이 막힌다.
+
+---
+
 ## 토큰 구조
 
 | 종류 | 만료 | 저장 위치 |
