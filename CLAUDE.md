@@ -71,3 +71,7 @@ pillarm/
 - [ ] `docs/domain-model.md` 엔터티 확인
 - [ ] 각 Phase의 완료 기준(Acceptance Criteria) 확인 후 구현 시작
 - [ ] 화면 1개 완성 → 테스트 작성 → 다음 화면 순서로 진행
+
+## 배포
+
+- **새 테이블을 만드는 마이그레이션에는 반드시 ALTER TABLE "X" ENABLE ROW LEVEL SECURITY; 를 넣는다.** 서버는 소유자(postgres)로 붙으므로 정책은 필요 없다. 누락 시 __tests__/rlsMigrations.test.ts 가 실패한다.
