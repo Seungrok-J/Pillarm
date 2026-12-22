@@ -1,274 +1,131 @@
-# 필람 (Pillarm) — 약 복용 시간 알림 앱
+# 필람 (Pillarm) — 약 복용 알림 앱
 
-약을 제때 복용할 수 있도록 복용 일정 등록·알림·기록·통계를 제공하는 모바일 앱입니다.
+약 복용 일정을 등록하면 제때 알림을 보내고, 복용 기록과 통계를 보여 주는 모바일 앱입니다.
+기획부터 앱·서버 개발, 스토어 배포까지 혼자 진행한 개인 프로젝트입니다.
 
-## 개발 단계
+[App Store](https://apps.apple.com/kr/app/id6770390217) · [Google Play](https://play.google.com/store/apps/details?id=com.seungrokj.pillarm) · [소개 페이지](https://pillarm.app)
 
-| Phase | 내용 | 상태 |
-|-------|------|------|
-| 1 — MVP | 약 등록·알림·복용 체크·통계 | ✅ 완료 |
-| 2 — 확장 | 보호자 공유·포인트·AI 코칭·약 DB | ✅ 완료 |
-| 3 — 배포 | 소셜 로그인·EAS 빌드·스토어 배포 | ✅ 완료 (iOS App Store 배포 ✅ · Android **프로덕션 배포 완료**) |
-| 4 — 스캔 | 약봉투 촬영 → AI 자동 일정 생성 | ✅ 완료 (2026-06 배포, 지속 개선 중) |
-| 5 — 수익화 | 보호자 결제 기반 프리미엄 구독 | 📋 기획 단계 |
-
-### 배포 현황 (2026-09-23)
-
-| 플랫폼 | 버전 | 상태 |
-|--------|------|------|
-| iOS | 1.0.3 (buildNumber 38) | App Store 배포 완료 — 현재 라이브 |
-| Android | 1.0.3 (versionCode 25) | Google Play **프로덕션 배포 완료** — 현재 라이브 |
-
-> 최신 빌드(iOS 39 / Android 26, 1.0.4)는 2026-09-10 빌드 완료 후 아직 스토어에 제출되지 않았습니다.
-
----
-
-## 기술 스택
-
-### 클라이언트
-
-| 레이어 | 기술 |
-|--------|------|
-| 플랫폼 | iOS / Android (React Native + Expo SDK 54) |
-| 언어 | TypeScript |
-| 상태관리 | Zustand |
-| 로컬 DB | expo-sqlite (SQLite) |
-| 알림 | expo-notifications |
-| 내비게이션 | React Navigation v7 (Bottom Tabs + Stack) |
-| 스타일 | NativeWind (Tailwind for RN) |
-| 테스트 | Jest + React Native Testing Library |
-| 소셜 로그인 | expo-apple-authentication · @react-native-google-signin · @react-native-kakao |
-| 크래시 리포팅 | @sentry/react-native |
-
-### 서버
-
-| 레이어 | 기술 |
-|--------|------|
-| 런타임 | Node.js + Express |
-| ORM | Prisma |
-| DB | PostgreSQL (Supabase) |
-| 인증 | JWT (access + refresh token rotation) |
-| 푸시 알림 | Firebase Admin SDK (FCM) |
-| 호스팅 | Railway |
-| 빌드 | EAS Build (Expo Application Services) |
-
----
-
-## 클라이언트 실행
-
-```bash
-# 의존성 설치
-npm install --legacy-peer-deps
-
-# 개발 서버 시작
-npm start          # Expo 개발 서버
-npm run ios        # iOS 시뮬레이터
-npm run android    # Android 에뮬레이터
-
-# 테스트
-npm test
-npm run test:coverage
-```
-
-### 환경 변수
-
-`.env` 파일에 필요한 항목 추가:
-
-```
-# 식약처 API (약 이름 자동완성)
-EXPO_PUBLIC_MFDS_API_KEY=<공공데이터포털 API 키>
-
-# 서버 URL (우선순위: SERVER_URL > SERVER_IP > 에뮬레이터 기본값)
-EXPO_PUBLIC_SERVER_URL=https://pillarm-production.up.railway.app
-EXPO_PUBLIC_SERVER_IP=192.168.0.x   # 로컬 실기기 테스트용
-
-# Google 로그인
-EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=<iOS OAuth 클라이언트 ID>
-EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<Web OAuth 클라이언트 ID>
-
-# Sentry 크래시 리포팅 (없으면 리포팅 비활성화 — 앱은 정상 동작)
-EXPO_PUBLIC_SENTRY_DSN=<Sentry 프로젝트 DSN>
-EXPO_PUBLIC_SENTRY_DEV=1        # 개발 빌드에서도 전송하고 싶을 때만
-
-# EAS Submit (iOS) — eas.json 에 개인 이메일을 두지 않기 위해 분리
-EXPO_APPLE_ID=<Apple ID 이메일>
-```
-
-> EAS 클라우드 빌드에는 `.env` 가 올라가지 않는다. `eas env:create` 로 EAS 환경 변수에도 등록해야 한다.
-
----
-
-## 서버 실행
-
-### 환경 변수 (server/.env)
-
-| 변수 | 필수 | 설명 |
-|------|------|------|
-| `DATABASE_URL` | 필수 | PostgreSQL 연결 URL |
-| `DIRECT_URL` | 필수 | Prisma 마이그레이션용 직접 연결 URL |
-| `JWT_ACCESS_SECRET` | 필수 | Access token 서명 키 (64바이트 hex) |
-| `JWT_REFRESH_SECRET` | 필수 | Refresh token 서명 키 (access와 다르게) |
-| `APPLE_CLIENT_ID` | 필수 | `com.seungrokj.pillarm` |
-| `GOOGLE_CLIENT_ID` | 필수 | Google 웹 OAuth 클라이언트 ID |
-| `GOOGLE_IOS_CLIENT_ID` | 필수 | Google iOS OAuth 클라이언트 ID |
-| `ANTHROPIC_API_KEY` | 필수 | 약봉투 스캔 AI (Claude Vision) |
-| `FIREBASE_PROJECT_ID` | 선택 | FCM 보호자 알림 활성화 시 필수 |
-| `FIREBASE_CLIENT_EMAIL` | 선택 | Firebase 서비스 계정 이메일 |
-| `FIREBASE_PRIVATE_KEY` | 선택 | Firebase 서비스 계정 프라이빗 키 |
-
-```bash
-cd server
-npm install
-npm run db:generate
-npm run db:migrate
-npm run dev     # 포트 3000
-```
+| 항목 | 내용 |
+|---|---|
+| 기간 | 2026.04 ~ 현재 |
+| 인원 | 1인 (기획·앱·서버·배포) |
+| 플랫폼 | iOS · Android (React Native + Expo) |
+| 배포 | App Store 출시 (2026.09) · Google Play 프로덕션 출시 |
 
 ---
 
 ## 주요 기능
 
-### Phase 1 — 오프라인 MVP ✅
-- **복용 일정 등록** — 약 이름(식약처 API 자동완성), 복용 시간, 반복 주기, 식전/식후 설정
-- **복용 체크** — graceMinutes 경과 전까지 복용 버튼 활성화, 탭 1회로 완료 처리
-- **알림** — expo-notifications 로컬 스케줄링, 조용한 시간대 정책, 스누즈(최대 3회)
-- **기록·통계** — 달력 기반 기록, 주간/월별 복용률 차트, 누락 패턴 분석
-
-### Phase 2 — 확장 ✅
-- **포인트 리워드** — 복용 완료 +10P, 7일 연속 +50P, 5종 테마 포인트 구매
-- **보호자 공유** — 6자리 코드/QR 초대, 오늘 복용 현황 실시간 확인, 누락 시 FCM 푸시 알림
-- **약 정보 DB 연동** — 식약처 e약은요 API 자동완성 (debounce 300ms)
-- **AI 코칭** — 최근 30일 누락 패턴 분석, 통계 화면 하단 코칭 메시지
-- **기기 교체 데이터 복원** — 로그인 시 서버 데이터 자동 복원
-
-### Phase 3 — 소셜 로그인 & 배포 ✅ 완료
-- **소셜 로그인** — Apple(iOS 전용) · Google · 카카오 (이메일 로그인 완전 제거)
-- **pillarm.app 도메인** — 초대 링크·개인정보처리방침 URL 반영
-- **알림 로그인 연동** — 로그아웃 시 알림 전체 취소, 로그인 시 재스케줄, 계정별 알림 분리
-- **EAS Build** — iOS/Android 프로덕션 빌드 자동화
-- **Railway 서버 배포** — `https://pillarm-production.up.railway.app`
-- **iOS App Store** — v1.0.3 (build 38) 정식 배포 완료, 2026-09-04
-- **Android Google Play** — v1.0.3 (versionCode 25) **프로덕션 배포 완료** (비공개 테스트 12명·14일 요건 충족 후 승격)
-- **크래시 리포팅** — Sentry 연동 (개인정보 차단 설정 적용)
-
-### Phase 4 — 약봉투 스캔 ✅ 완료
-- **약봉투 촬영 → 자동 일정 생성** — 카메라로 조제약 봉투 촬영 시 Claude Vision AI가 약 이름·용량·복용 횟수·기간·식전후를 인식하여 일정 초안 자동 생성
-- 식사 시간 설정 기반 복용 시간 자동 계산, 용량 단위(정/mg/ml) 버튼 선택
-- 자세한 내용: `PRD_PHASE4.md` 참조
+- **복용 일정·알림** — 약 이름 자동완성(식약처 e약은요 API), 복용 시간·반복 주기·식전/식후 설정, 로컬 알림과 스누즈, 조용한 시간대
+- **복용 체크·통계** — 탭 한 번으로 복용 완료, 달력 기록, 주간·월간 복용률
+- **약봉투 스캔** — 조제약 봉투를 찍으면 Claude Vision이 약 이름·용량·복용 횟수를 읽어 일정 초안을 만듦 (Haiku 우선, 실패 시 Sonnet으로 재시도)
+- **보호자 공유** — QR·초대 코드로 보호자를 초대하고, 보호자가 오늘 복용 현황을 확인. 복용을 놓치면 보호자에게 푸시 알림(FCM)
+- **소셜 로그인** — Apple · Google · 카카오
+- **오프라인 우선** — 모든 기록을 기기(SQLite)에 먼저 저장하고, 로그인 상태에서 다시 연결되면 서버와 동기화
+- **그 외** — 복용 패턴 코칭(규칙 기반), 포인트·테마, 영양제 복용 가이드, 관리자 화면(통계·전체 푸시·기능 플래그)
 
 ---
 
-## 로컬 DB 마이그레이션 이력
+## 기술 스택
 
-| 버전 | 내용 |
-|------|------|
-| v1 | 기본 테이블: `medications`, `schedules`, `dose_events`, `user_settings` |
-| v2 | Phase 2: `medication_courses`, `medication_course_items`, `reminder_rules`, `point_ledger` |
-| v3 | `dose_events.photo_path` 추가 (사진 첨부) |
-| v4 | `medications`, `schedules`, `dose_events`에 `user_id` 추가 (멀티 계정) |
-| v5 | `user_settings`에 식사 시간 컬럼 추가 (`breakfast_time`, `lunch_time`, `dinner_time`) |
-| v6 | `schedules`, `dose_events`에 `packet_id` 추가 (포 그룹화) |
-| v7 | `user_settings`에 `font_scale` 추가 |
-| v8 | `schedules`, `dose_events`에 `packet_name` 추가 |
-
-마이그레이션은 `src/db/migrations.ts`의 `runMigrations()`가 멱등적으로 실행합니다.
+| 구분 | 기술 |
+|---|---|
+| 앱 | React Native 0.81, Expo SDK 54, TypeScript, Zustand, React Navigation 7, NativeWind |
+| 로컬 저장 | expo-sqlite, expo-secure-store (토큰) |
+| 서버 | Node.js, Express, Prisma, Zod |
+| DB | PostgreSQL (Supabase) |
+| 인증 | JWT (access + refresh token rotation), Apple·Google·카카오 토큰 검증 |
+| 외부 연동 | Claude API(약봉투 인식), Firebase Cloud Messaging, 식약처 공공 API |
+| 배포·운영 | EAS Build, Railway, Sentry |
+| 테스트 | Jest, React Native Testing Library, Supertest |
 
 ---
 
-## 디렉터리 구조
+## 아키텍처
 
+```mermaid
+flowchart LR
+    subgraph App["앱 (React Native + Expo)"]
+        UI[화면] --> Store[Zustand]
+        Store --> SQLite[(SQLite)]
+        Store --> Sync[동기화 서비스]
+        Noti[로컬 알림]
+    end
+
+    Sync -- REST / JWT --> API[Express 서버<br/>Railway]
+    API --> DB[(PostgreSQL<br/>Supabase)]
+    API --> Claude[Claude API<br/>약봉투 인식]
+    API --> FCM[FCM<br/>보호자 알림]
+    App -. 크래시 .-> Sentry[Sentry]
 ```
-pillarm/
-├── src/
-│   ├── app/              # 화면 (home, schedule, history, stats, settings, auth, onboarding, scan, supplementGuide)
-│   ├── components/       # 공통 UI 컴포넌트
-│   ├── db/               # SQLite 마이그레이션 & 쿼리
-│   ├── domain/           # 엔터티 타입
-│   ├── features/
-│   │   ├── careCircle/   # 보호자 공유 API & UI
-│   │   ├── medicationDB/ # 식약처 API 자동완성
-│   │   ├── medicationScan/ # 약봉투 스캔 (Claude Vision AI)
-│   │   ├── supplementGuide/ # 영양제 복용 가이드 데이터
-│   │   ├── points/       # 포인트·리워드
-│   │   ├── aiCoaching/   # AI 코칭
-│   │   └── socialAuth/   # 소셜 로그인 (Apple·Google·Kakao)
-│   ├── monitoring/       # Sentry 초기화·리포트
-│   ├── navigation/       # React Navigation 설정
-│   ├── notifications/    # 알림 스케줄링
-│   ├── store/            # Zustand 스토어
-│   ├── sync/             # 서버 동기화 서비스
-│   └── utils/
-├── server/               # 백엔드 (Express + Prisma, Railway 배포)
-│   ├── src/
-│   │   ├── routes/       # auth, socialAuth, careCircle, doseSync, sync, aiScan, admin
-│   │   ├── services/     # fcmService, missedDoseNotifier
-│   │   ├── middleware/   # requireAuth, errorHandler
-│   │   └── lib/          # prisma, jwt
-│   └── prisma/
-│       └── schema.prisma
-├── docs/                 # 개인정보 처리방침, 디자인 시스템, 도메인 모델, OAuth 콜백
-├── eas.json              # EAS Build 프로파일
-├── PRD_PHASE1.md
-├── PRD_PHASE2.md
-├── PRD_PHASE3.md
-├── PRD_PHASE4.md
-└── PRD_PHASE5.md
-```
+
+- 앱은 서버 없이도 동작하도록 데이터를 SQLite에 먼저 저장합니다. 로그인하면 서버와 동기화하고, 기기를 바꿔도 데이터를 복원할 수 있습니다.
+- 서버는 인증, 동기화, 보호자 공유, 약봉투 인식, 놓친 복용 알림을 맡습니다.
+
+---
+
+## 문제 해결 사례
+
+**1. 약이 많은 봉투에서 스캔이 계속 실패하던 문제**
+약이 8개 이상 담긴 복약 안내문에서만 인식이 실패했습니다. 서버 로직을 따라가 보니 Claude API 응답이 `max_tokens`(1024) 상한에 걸려 JSON이 중간에 잘리고 있었습니다. 상한을 4096으로 올려 해결했습니다.
+
+**2. 스캔 일일 횟수 제한이 동시 요청으로 뚫리던 문제**
+"사용 횟수 조회 → 검사 → 증가" 순서라 요청이 동시에 들어오면 제한을 넘길 수 있었습니다. 원자적 upsert로 횟수를 먼저 선점하는 방식으로 바꿨습니다.
+
+**3. 오프라인에서 남긴 기록이 서버에 올라가지 않던 문제**
+재연결 후에도 반영되지 않는 원인을 pending 큐 처리 로직에서 찾아 수정했습니다. 지금은 네트워크 상태가 온라인으로 바뀌면 밀린 동기화를 다시 시도합니다.
+
+**4. iOS 로그인 오류**
+실기기에서 직접 테스트하면서 오류를 추적했고, 설정된 키 값이 서로 달랐던 것이 원인이었습니다. 값을 맞춰 해결했습니다.
+
+**5. App Store 심사 반려 대응**
+- 마이크 권한 사용 목적이 불분명하다는 사유로 반려 → 실제로 쓰지 않는 마이크 권한을 제거하고 재제출
+- 심사자가 실물 약봉투가 없어 스캔 기능을 확인할 수 없다는 사유(Guideline 2.1) → 여러 경우의 테스트 이미지를 스크립트로 만들어 회신하고 심사 재개
+
+---
+
+## 보안
+
+- 토큰은 SecureStore(iOS Keychain / Android Keystore)에 저장
+- refresh token rotation — 사용한 refresh token은 바로 폐기
+- 로그인·토큰 갱신에 rate limiting 적용
+- 동기화 API에서 레코드 소유자를 검증해 다른 사용자의 데이터를 덮어쓰지 못하게 막음
+- 보호자는 자신이 속한 그룹의 데이터만 조회 가능
+- Supabase 전체 테이블에 RLS를 켜고 공개 API 역할의 권한을 회수 (서버만 DB에 접근)
+- Sentry로 보내는 정보에서 개인정보·쿼리스트링을 제외하고 익명 ID만 전송
 
 ---
 
 ## 테스트
 
-| 대상 | 개수 |
-|------|------|
-| 클라이언트 (Jest + RNTL) | 471 |
-| 서버 (Jest) | 85 |
+Jest로 앱과 서버를 함께 테스트합니다. 앱은 DB·스토어·알림 스케줄링·화면, 서버는 인증·동기화·보호자 공유·스캔 API·RLS 마이그레이션을 다룹니다.
 
 ```bash
-npm test              # 클라이언트
+npm test              # 앱
 cd server && npm test # 서버
 ```
 
 ---
 
-## EAS Build
-
-소셜 로그인 라이브러리는 네이티브 모듈을 포함하므로 **Expo Go 대신 개발 빌드** 필요.
+## 로컬 실행
 
 ```bash
-npm install -g eas-cli
-eas login
+npm install --legacy-peer-deps
+npm start             # Expo 개발 서버 (소셜 로그인은 Expo Go가 아닌 개발 빌드 필요)
 
-# 개발 빌드 (실기기 테스트)
-eas build --platform ios --profile development
-
-# 프로덕션 빌드 + TestFlight 자동 제출
-eas build --platform ios --profile production --auto-submit
-
-# Android 프로덕션 빌드 (.aab)
-eas build --platform android --profile production
+cd server
+npm install
+npm run db:generate
+npm run dev
 ```
 
-> **Android 제출 주의** — `eas submit --platform android` 는 과거 Google Play 서비스 계정
-> 권한 부족으로 실패했다. 2026-09 기준 인증·트랙 조회는 통과하지만 번들 업로드는 미검증이라,
-> 현재는 빌드된 `.aab` 를 Play Console 에 수동 업로드한다.
-
-### 주요 빌드 정보
-
-| 항목 | 값 |
-|------|-----|
-| Bundle ID | `com.seungrokj.pillarm` |
-| Apple Team ID | `9AU7GMJTRW` |
-| App Store Connect ID | `6770390217` |
-| 최신 빌드 (미제출) | iOS buildNumber `39` / Android versionCode `26` (v1.0.4, 2026-09-10 빌드) |
-| 현재 스토어 라이브 버전 | iOS buildNumber `38` / Android versionCode `25` (v1.0.3) |
+환경 변수는 `server/.env.example`을 참고하세요.
 
 ---
 
-## 보안 참고 사항
+## 문서
 
-- **Refresh token rotation**: 사용 시 기존 토큰 삭제 → 탈취 토큰 재사용 불가
-- 모든 `/care-circles/*` 엔드포인트는 JWT 인증 필수
-- `/sync` PUT 엔드포인트에서 기존 레코드 소유권(userId) 검증 → 타인 데이터 덮어쓰기 차단
-- 보호자는 자신이 속한 서클의 데이터만 조회 가능 (비구성원 → 403)
-- 소셜 로그인 동일 이메일 중복 시 409 처리 + 연결 확인 Alert
+- 단계별 기획서: [`PRD_PHASE1.md`](./PRD_PHASE1.md) ~ [`PRD_PHASE5.md`](./PRD_PHASE5.md)
+- 도메인 모델·ERD: [`docs/domain-model.md`](./docs/domain-model.md), [`docs/erd.md`](./docs/erd.md)
+- 서버 API 목록: [`server/README.md`](./server/README.md)
+- 개발 이력 요약: [`PROJECT_SUMMARY.md`](./PROJECT_SUMMARY.md)
