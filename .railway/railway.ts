@@ -1,6 +1,6 @@
 import { defineRailway, github, project, service } from 'railway/iac'
 
-// Railway 설정. server/railway.toml을 대신한다(Railway는 2027-01-01부터 toml을 읽지 않는다).
+// Railway 설정. 예전 server/railway.toml을 대신한다(Railway는 2027-01-01부터 toml을 읽지 않는다).
 // 고친 뒤 railway config plan으로 바뀔 내용을 확인하고 railway config apply로 적용한다. push만으로는 적용되지 않는다.
 
 // Pillarm 서비스만 관리한다. Postgres와 볼륨은 이 파일이 건드리지 않는다.

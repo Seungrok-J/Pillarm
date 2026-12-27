@@ -171,7 +171,6 @@ railway config apply --environment staging
 ```
 
 `plan` 에 삭제(destroy)가 0 인지 확인하고, 같은 명령을 `production` 으로 반복한다.
-두 환경에 모두 적용한 뒤에 `server/railway.toml` 을 지운다. 먼저 지우면 배포할 때 명령이 빠진다.
 
 ### 어떤 빌드가 어디에 붙는가
 
