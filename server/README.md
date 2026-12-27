@@ -162,7 +162,9 @@ DIRECT_URL   = 위와 동일 (쿼리스트링 없음)
 push 만으로는 적용되지 않으므로, 고친 뒤 저장소 루트에서 환경마다 실행한다. 스테이징을 먼저 한다.
 
 ```
-npm install --prefix .railway
+cd .railway
+npm ci
+cd ..
 railway link
 railway config plan --environment staging
 railway config apply --environment staging
