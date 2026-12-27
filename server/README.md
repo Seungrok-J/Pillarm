@@ -154,8 +154,23 @@ DATABASE_URL = postgresql://postgres.<ref>:<pw>@aws-0-ap-northeast-2.pooler.supa
 DIRECT_URL   = 위와 동일 (쿼리스트링 없음)
 ```
 
-배포는 `railway.toml` 의 `startCommand` 가 `npx prisma migrate deploy` 를 먼저 돌리므로
-스키마가 자동 반영된다.
+배포는 시작 명령이 `npx prisma migrate deploy` 를 먼저 돌리므로 스키마가 자동 반영된다.
+
+### Railway 설정
+
+빌드·시작 명령은 `.railway/railway.ts` 에 있다. Railway 가 2027-01-01 부터 `railway.toml` 을 읽지 않아서 옮겼다.
+push 만으로는 적용되지 않으므로, 고친 뒤 저장소 루트에서 환경마다 실행한다. 스테이징을 먼저 한다.
+
+```
+cd .railway
+npm ci
+cd ..
+railway link
+railway config plan --environment staging
+railway config apply --environment staging
+```
+
+`plan` 에 삭제(destroy)가 0 인지 확인하고, 같은 명령을 `production` 으로 반복한다.
 
 ### 어떤 빌드가 어디에 붙는가
 

@@ -216,6 +216,8 @@ src/features/socialAuth/
 
 ### 설정 파일 (`server/railway.toml`)
 
+> 2026-12-27에 `.railway/railway.ts`로 옮겼다. 방법은 `server/README.md` 참고.
+
 ```toml
 [build]
 builder = "NIXPACKS"
